@@ -629,144 +629,228 @@ else if(H==='#servidores')go('srv');else if(H==='#herramientas')go('tools');else
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 
 <script>
-/* Cuenta + Social para Avatar Studio. Cambia API por la URL de tu servicio en Render. */
+/* Cuenta + Social estilo Instagram. API = tu servicio en Render (carpeta api/). */
 (()=>{
 const API='https://avatar-studio-api-kwaw.onrender.com';
 const q=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const IMG=/\.(png|jpe?g|gif|webp|svg|avif)$/i,base=n=>n.replace(/\.[^.]+$/,'');
+const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'ahora':s<3600?(s/60|0)+' min':s<86400?(s/3600|0)+' h':(s/86400|0)+' d'};
+const SVG={heart:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3 4.5 6.7 4.5c2 0 3.6 1.1 5.3 3 1.7-1.9 3.3-3 5.3-3C21 4.5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>',
+ com:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.500-5A8.5 8.5 0 1 1 21 12z"/></svg>',
+ sh:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 3 2 10.5l7.5 3L12.5 21z M22 3 9.5 13.5"/></svg>'};
 let TK=localStorage.getItem('tk'),ME=null;
 const api=async(p,o={})=>{
   const r=await fetch(API+p,{method:o.method||'GET',headers:{'Content-Type':'application/json',...(TK?{Authorization:'Bearer '+TK}:{})},body:o.body?JSON.stringify(o.body):undefined});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error '+r.status);return d};
-const need=()=>{if(TK&&ME)return true;alert('Inicia sesión primero.');go('cuenta');renderCuenta();return false};
-const sbadges=l=>{const w=h('span','sbs');(l||[]).filter(x=>/^[\w-]+$/.test(x)).forEach(id=>{const i=new Image();i.src=`socialbagdes/${id}.png`;i.title=id;i.alt=id;i.onerror=()=>i.remove();w.appendChild(i)});return w};
+  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Error '+r.status);e.status=r.status;throw e}return d};
+const need=()=>{if(TK&&ME)return true;alert('Inicia sesión primero.');openCuenta();return false};
+
+/* listas de imágenes: cualquier nombre de archivo en bagdes/ y socialbagdes/ */
+const FL={};
+async function files(dir){if(FL[dir])return FL[dir];let f=[];
+  try{f=(await getJSON(`https://api.github.com/repos/${REPO.o}/${REPO.r}/contents/${dir}`)).filter(x=>x.type==='file').map(x=>x.name)}
+  catch{try{f=await getJSON(dir+'/lista.json')}catch{}}
+  return FL[dir]=f.filter(n=>typeof n==='string'&&IMG.test(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
+const bimg=(dir,n)=>{const i=new Image();i.src=dir+'/'+encodeURIComponent(n);i.alt=base(n);i.title=base(n);return i};
+const sbadges=l=>{const w=h('span','sbs');if(l&&l.length)files('socialbagdes').then(f=>l.forEach(id=>{const n=f.find(x=>base(x)===id);if(n)w.appendChild(bimg('socialbagdes',n))}));return w};
 
 /* estilos */
 const st=document.createElement('style');st.textContent=`
+#p-cuenta,#p-social,#p-perfil{--ig:#0c1014;--ig2:#25282e}
 input[type=password],textarea{flex:1;min-width:150px;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:#0e0e15;color:#fff;font:500 .95rem 'Plus Jakarta Sans',sans-serif;outline:0}
 textarea{width:100%;min-height:84px;resize:vertical}
-input[type=password]:focus,textarea:focus{border-color:var(--blurple);box-shadow:0 0 0 4px rgba(123,140,255,.2)}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
-.bdg{aspect-ratio:1;border-radius:16px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-size:.7rem;color:var(--mut)}
-.bdg img{width:100%;height:100%;object-fit:contain;padding:8px;filter:grayscale(1);opacity:.25}
-.bdg.on{border-color:#8b7bff;box-shadow:0 0 18px rgba(139,123,255,.35)}.bdg.on img{filter:none;opacity:1}
 .sbs{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.sbs img{width:18px;height:18px;object-fit:contain}
-.post .top2{display:flex;gap:12px;align-items:center}
-.av{width:42px;height:42px;border-radius:50%;background:var(--g);display:grid;place-items:center;font-weight:800;color:#06060b;flex:none}
-.pt{margin-top:12px;white-space:pre-wrap;word-break:break-word;line-height:1.55}
-.pm{width:100%;max-height:520px;object-fit:contain;border-radius:18px;margin-top:12px;background:#000;display:block}
-.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.acts .chip.on{background:var(--pink);border-color:var(--pink);color:#06060b}
-.cms{margin-top:12px}.cm{padding:8px 12px;border-radius:12px;background:var(--card2);margin-top:6px;font-size:.88rem;word-break:break-word}.cm b{margin-right:6px}
-.stories{display:flex;gap:14px;overflow-x:auto;padding:4px}
-.sbub{flex:none;width:68px;text-align:center;font-size:.72rem;color:var(--mut);border:0;background:none;color:inherit}
-.sbub i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--g);padding:3px;margin-bottom:4px;overflow:hidden;font-style:normal;font-size:1.4rem}
-.sbub i img,.sbub i video{width:100%;height:100%;border-radius:50%;object-fit:cover}
-#sv{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer}
-#sv img,#sv video{max-width:92vw;max-height:80vh;border-radius:16px}`;
+.ig-av{width:42px;height:42px;border-radius:50%;background:var(--g);display:grid;place-items:center;font-weight:800;color:#06060b;flex:none;overflow:hidden}.ig-av img{width:100%;height:100%;object-fit:cover}.ig-av.big{width:150px;height:150px;font-size:3rem}
+.ig-b{background:var(--ig2);border:0;color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;font-size:.88rem;flex:1;cursor:pointer}.ig-b:hover{background:#31353c}
+.ig-ph{display:flex;gap:40px;align-items:center;flex-wrap:wrap;margin-top:6px}.ig-pi{flex:1;min-width:260px}
+.ig-pt1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ig-pt1 h2{margin:0;font-size:1.3rem}
+.ig-stats{display:flex;gap:22px;margin:14px 0 8px;flex-wrap:wrap;font-size:.92rem}.ig-bio{color:var(--mut);margin-bottom:14px;white-space:pre-wrap;word-break:break-word}
+.ig-row{display:flex;gap:10px;flex-wrap:wrap}.ig-ed{margin-top:12px}.ig-ed[hidden]{display:none}
+.ig-hl{display:flex;gap:18px;margin:26px 0 8px;overflow-x:auto}
+.sbub{flex:none;width:76px;text-align:center;font-size:.75rem;border:0;background:none;color:#fff;cursor:pointer}.sbub div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbub i{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:conic-gradient(#f9ce34,#ee2a7b,#6228d7,#f9ce34);padding:3px;margin-bottom:6px;font-style:normal}
+.sbub i>*{width:100%;height:100%;border-radius:50%;border:3px solid #0c1014;font-size:.9rem}
+.sbub.new i{background:var(--ig2)}.sbub.new i span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:2rem;color:#9a9cb8;background:#0c1014}
+.ig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.ig-grid>*{aspect-ratio:1;object-fit:cover;width:100%;background:#000;cursor:pointer;border-radius:6px}
+.ig-post{max-width:560px;margin:26px auto;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.ig-hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}.ig-hd .mut{font-size:.85rem}
+.ig-un{background:none;border:0;color:#fff;font:700 .95rem 'Plus Jakarta Sans';cursor:pointer;padding:0}.ig-un:hover{text-decoration:underline}
+.ig-car{margin-top:4px}.ig-sc{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;scrollbar-width:none;background:#000}
+.ig-sc>*{flex:none;width:100%;max-height:640px;object-fit:contain;scroll-snap-align:center;display:block}
+.ig-dots{display:flex;justify-content:center;gap:5px;margin:10px 0 0}.ig-dots i{width:6px;height:6px;border-radius:50%;background:#555}.ig-dots i.on{background:#4a7bff}
+.ig-ac{display:flex;gap:22px;margin:12px 2px 6px}.ig-ac button{background:none;border:0;color:#fff;display:flex;gap:7px;align-items:center;font:600 .95rem 'Plus Jakarta Sans';cursor:pointer}.ig-ac button.on{color:#ff3b5c}.ig-ac button.on svg{fill:#ff3b5c}
+.ig-cap{margin:6px 2px;word-break:break-word;white-space:pre-wrap;line-height:1.5}.ig-cap b{margin-right:6px}
+.cm{padding:8px 12px;border-radius:12px;background:var(--card2);margin-top:6px;font-size:.88rem;word-break:break-word}.cm b{margin-right:6px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.bdg{aspect-ratio:1;border-radius:16px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-size:.7rem;color:var(--mut);cursor:default;padding:0}
+.bdg img{width:100%;height:100%;object-fit:contain;padding:8px;filter:grayscale(1);opacity:.25}.bdg.on{border-color:#8b7bff;box-shadow:0 0 18px rgba(139,123,255,.35)}.bdg.on img{filter:none;opacity:1}
+button.bdg{cursor:pointer}
+#sv,#pv{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.96);display:flex;align-items:center;justify-content:center}
+#pv{overflow:auto;align-items:flex-start;padding:30px 12px}#pv .ig-post{background:#0c1014;padding:16px;border-radius:18px;border:0;width:100%}
+.sv-card{position:relative;width:min(420px,94vw);height:min(88vh,745px);background:#111;border-radius:16px;overflow:hidden;user-select:none}
+.sv-card>img,.sv-card>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sv-top{position:absolute;left:0;right:0;top:0;padding:12px;z-index:2;background:linear-gradient(#000a,transparent)}
+.sv-bars{display:flex;gap:4px}.sv-bars i{flex:1;height:3px;background:#fff4;border-radius:3px;overflow:hidden}.sv-bars u{display:block;height:100%;width:0;background:#fff}
+@keyframes svp{to{width:100%}}
+.sv-who{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:.9rem}.sv-who .ig-av{width:34px;height:34px}.sv-who small{font-weight:400;opacity:.7}.sv-who button{margin-left:auto;background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer}
+.sv-bt{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;display:flex;gap:12px;align-items:center;color:#fff}
+.sv-bt span{flex:1;border:1px solid #fff7;border-radius:999px;padding:11px 16px;font-size:.88rem;opacity:.85}`;
 document.head.appendChild(st);
 
 /* menú y secciones */
 const nav=q('#nav');
-[['cuenta','🔑','Cuenta'],['social','💬','Social']].forEach(([p,i,t])=>{
-  const b=h('button');b.dataset.p=p;b.innerHTML=`<b>${i}</b>${t}`;
-  b.onclick=()=>{go(p);try{history.replaceState(null,'','#'+p)}catch{}p==='cuenta'?renderCuenta():loadSocial()};nav.appendChild(b);
+[['cuenta','🔑','Cuenta'],['social','💬','Social'],['perfil']].forEach(([p,i,t])=>{
+  if(t){const b=h('button');b.dataset.p=p;b.innerHTML=`<b>${i}</b>${t}`;b.onclick=()=>{try{history.replaceState(null,'','#'+p)}catch{}p==='cuenta'?openCuenta():loadSocial()};nav.appendChild(b)}
   const s=h('section','page');s.id='p-'+p;q('.foot').before(s)});
 
-/* ---------- CUENTA ---------- */
-function renderCuenta(){
-  const s=q('#p-cuenta');
-  if(!TK||!ME){
-    s.innerHTML=`<h1>Mi <em>cuenta</em></h1><p class="sub">Crea una cuenta o inicia sesión para publicar en la comunidad. Máximo 2 cuentas por conexión.</p>
-    <div class="box"><div class="chips"><button class="chip sans on" data-m="login">Iniciar sesión</button><button class="chip sans" data-m="register">Crear cuenta</button></div>
-    <div class="row" style="margin-top:14px"><input type="text" id="au" placeholder="Usuario" autocomplete="username" maxlength="20"><input type="password" id="ap" placeholder="Contraseña (8+ caracteres)" autocomplete="current-password"></div>
-    <div class="row" style="margin-top:12px"><button class="pri" id="ago">Entrar</button></div><div class="err" id="aerr"></div></div>`;
-    let mode='login';
-    s.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;s.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));q('#ago').textContent=mode==='login'?'Entrar':'Crear cuenta'});
-    const run=async()=>{const b=q('#ago'),e=q('#aerr');e.classList.remove('on');b.textContent='Conectando… (puede tardar 30 s)';
-      try{const d=await api('/'+mode,{method:'POST',body:{username:q('#au').value,password:q('#ap').value}});TK=d.token;ME=d.user;localStorage.setItem('tk',TK);renderCuenta()}
-      catch(x){e.textContent=x.message;e.classList.add('on');b.textContent=mode==='login'?'Entrar':'Crear cuenta'}};
-    q('#ago').onclick=run;q('#ap').onkeydown=e=>{if(e.key==='Enter')run()};return}
-  const own=new Set(ME.badges);
-  s.innerHTML=`<h1>Hola, <em>${esc(ME.username)}</em></h1><p class="sub">Cuenta creada el ${new Date(ME.created).toLocaleDateString('es',{year:'numeric',month:'long',day:'numeric'})}.</p>
-  <div class="box"><h2>Perfil <span id="sb"></span></h2><label>Biografía</label><div class="row" style="margin-top:8px"><input type="text" id="bio" maxlength="160" placeholder="Cuéntales algo a quienes te busquen" value="${esc(ME.bio)}"><button class="sec" id="bsv">Guardar</button></div>
-  <div class="row" style="margin-top:12px"><button class="sec" id="lo">Cerrar sesión</button></div></div>
-  <div class="box"><h2>Insignias</h2><p class="hint">${own.size} de 42 desbloqueadas</p><div class="bgrid" id="bg"></div></div>`;
-  q('#sb').appendChild(sbadges(ME.social));
-  const g=q('#bg');for(let n=1;n<=42;n++){const id='b'+String(n).padStart(2,'0'),d=h('div','bdg'+(own.has(id)?' on':'')),i=new Image();i.src=`bagdes/${id}.png`;i.alt=id;i.onerror=()=>{i.remove();d.textContent=n};d.appendChild(i);g.appendChild(d)}
-  q('#bsv').onclick=async e=>{try{ME=await api('/me',{method:'PUT',body:{bio:q('#bio').value}});e.target.textContent='¡Guardado!';setTimeout(()=>e.target.textContent='Guardar',1300)}catch(x){alert(x.message)}};
-  q('#lo').onclick=()=>{TK=ME=null;localStorage.removeItem('tk');renderCuenta()};
-}
-
-/* ---------- SOCIAL ---------- */
+/* piezas comunes */
+function avatar(u,cls){const d=h('div','ig-av '+(cls||''));if(u&&u.avatar){const i=new Image();i.src=u.avatar;i.alt='';d.appendChild(i)}else d.textContent=((u&&u.username)||'?')[0].toUpperCase();return d}
+function nameEl(u,by){const n=u?u.username:by,w=h('span'),b=h('button','ig-un',n);b.onclick=()=>openProfile(n);w.append(b,sbadges(u&&u.social));return w}
+function openProfile(n){if(ME&&n===ME.username)return openCuenta();go('perfil');try{history.replaceState(null,'','#perfil')}catch{}profile(q('#p-perfil'),n)}
+const mediaEl=m=>{let e;if(m.type==='video'){e=h('video');e.src=m.url;e.controls=true;e.preload='metadata'}else{e=new Image();e.src=m.url;e.loading='lazy';e.alt=''}return e};
 async function up(f){
   if(!/^(image|video)\//.test(f.type))throw new Error('Solo fotos, videos o gifs');
-  const lim=f.type.startsWith('video')?50:10;if(f.size>lim*1048576)throw new Error('Máximo '+lim+' MB');
   const g=await api('/sign-upload'),fd=new FormData();
   fd.append('file',f);fd.append('api_key',g.key);fd.append('timestamp',g.timestamp);fd.append('folder',g.folder);fd.append('signature',g.signature);
   const r=await fetch(`https://api.cloudinary.com/v1_1/${g.cloud}/auto/upload`,{method:'POST',body:fd}),d=await r.json();
   if(!r.ok)throw new Error((d.error&&d.error.message)||'No se pudo subir el archivo');
   return{url:d.secure_url,type:d.resource_type==='video'?'video':'image'}}
-const mediaEl=m=>{let e;if(m.type==='video'){e=h('video','pm');e.src=m.url;e.controls=true;e.preload='metadata'}else{e=new Image();e.className='pm';e.src=m.url;e.loading='lazy';e.alt=''}return e};
-function who(a,by){const w=h('div');const b=h('b',null,a?a.username:by);w.append(b,sbadges(a&&a.social));return w}
+function pick(accept,multi,cb){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;i.onchange=()=>i.files.length&&cb([...i.files]);i.click()}
 
+/* ---------- HISTORIAS ---------- */
+const groupStories=l=>{const m=new Map();l.forEach(s=>{if(!m.has(s.by))m.set(s.by,{user:s.author||{username:s.by},list:[]});m.get(s.by).list.push(s)});return[...m.values()]};
+function openStories(groups,gi){
+  let g=gi,i=0,tm;const v=h('div');v.id='sv';const card=h('div','sv-card');v.appendChild(card);
+  const close=()=>{clearTimeout(tm);v.remove();removeEventListener('keydown',kd)};
+  const kd=e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight')nx();if(e.key==='ArrowLeft')pv()};
+  const nx=()=>{if(i<groups[g].list.length-1)i++;else if(g<groups.length-1){g++;i=0}else return close();show()};
+  const pv=()=>{if(i>0)i--;else if(g>0){g--;i=0}show()};
+  function show(){clearTimeout(tm);const G=groups[g],s=G.list[i];card.textContent='';
+    const top=h('div','sv-top'),bars=h('div','sv-bars');let cur;
+    G.list.forEach((_,k)=>{const b=h('i'),f=h('u');if(k<i)f.style.width='100%';if(k===i)cur=f;b.appendChild(f);bars.appendChild(b)});
+    const who=h('div','sv-who'),x=h('button',null,'✕');x.onclick=e=>{e.stopPropagation();close()};
+    const sm=h('small',null,ago(s.t));who.append(avatar(G.user),h('span',null,s.by),sm,x);top.append(bars,who);
+    const m=mediaEl(s);m.controls=false;
+    const run=sec=>{cur.style.animation=`svp ${sec}s linear forwards`;tm=setTimeout(nx,sec*1000)};
+    if(s.type==='video'){m.autoplay=true;m.playsInline=true;m.onloadedmetadata=()=>run(m.duration||10);m.onended=nx}else run(5);
+    const bt=h('div','sv-bt');bt.innerHTML=`<span>Responde a ${s.by}…</span>${SVG.heart}${SVG.sh}`;
+    card.append(m,top,bt);
+    card.onclick=e=>{const r=card.getBoundingClientRect();e.clientX-r.left<r.width/3?pv():nx()}}
+  v.onclick=e=>{if(e.target===v)close()};addEventListener('keydown',kd);document.body.appendChild(v);show()}
+const newStory=done=>{if(!need())return;pick('image/*,video/*',false,async([f])=>{try{await api('/stories',{method:'POST',body:await up(f)});done&&done()}catch(x){alert(x.message)}})};
+
+/* ---------- PUBLICACIONES ---------- */
+function carousel(media){const w=h('div','ig-car'),sc=h('div','ig-sc');media.forEach(m=>sc.appendChild(mediaEl(m)));w.appendChild(sc);
+  if(media.length>1){const d=h('div','ig-dots');media.forEach(()=>d.appendChild(h('i')));d.children[0].className='on';
+    sc.onscroll=()=>{const i=Math.round(sc.scrollLeft/sc.clientWidth);[...d.children].forEach((x,k)=>x.className=k===i?'on':'')};w.appendChild(d)}return w}
 function card(p){
-  const c=h('div','box post'),t=h('div','top2'),nm=p.author?p.author.username:p.by;
-  const info=who(p.author,p.by);info.appendChild(h('div','mut',new Date(p.t).toLocaleString('es')));
-  t.append(h('div','av',nm[0].toUpperCase()),info);c.appendChild(t);
-  if(p.text)c.appendChild(h('div','pt',p.text));(p.media||[]).forEach(m=>c.appendChild(mediaEl(m)));
-  const ac=h('div','acts'),lk=h('button','chip sans'+(p.liked?' on':''),(p.liked?'♥ ':'♡ ')+p.likes),cm=h('button','chip sans','💬 '+p.comments),sh=h('button','chip sans','↗ Compartir'),cb=h('div','cms');cb.hidden=true;
-  lk.onclick=async()=>{if(!need())return;try{const d=await api(`/posts/${p.id}/like`,{method:'POST'});lk.textContent=(d.liked?'♥ ':'♡ ')+d.likes;lk.classList.toggle('on',d.liked)}catch(x){alert(x.message)}};
-  sh.onclick=async()=>{const u=location.origin+location.pathname+'#social',tx=(p.text||'Mira esta publicación').slice(0,100);
-    try{if(navigator.share)await navigator.share({title:'Avatar Studio',text:tx,url:u});else{await navigator.clipboard.writeText(u);sh.textContent='¡Enlace copiado!';setTimeout(()=>sh.textContent='↗ Compartir',1300)}}catch{}};
+  const c=h('article','ig-post'),hd=h('div','ig-hd'),nm=p.author?p.author.username:p.by,info=h('div');
+  const row=h('div');row.append(nameEl(p.author,p.by),h('span','mut',' · '+ago(p.t)));info.appendChild(row);hd.append(avatar(p.author),info);c.appendChild(hd);
+  if((p.media||[]).length)c.appendChild(carousel(p.media));
+  const ac=h('div','ig-ac'),lk=h('button',p.liked?'on':''),cm=h('button'),sh=h('button'),cb=h('div');cb.hidden=true;
+  lk.innerHTML=SVG.heart+`<span>${p.likes}</span>`;cm.innerHTML=SVG.com+`<span>${p.comments}</span>`;sh.innerHTML=SVG.sh;
+  lk.onclick=async()=>{if(!need())return;try{const d=await api(`/posts/${p.id}/like`,{method:'POST'});lk.querySelector('span').textContent=d.likes;lk.classList.toggle('on',d.liked)}catch(x){alert(x.message)}};
+  sh.onclick=async()=>{const u=location.origin+location.pathname+'#social';try{if(navigator.share)await navigator.share({title:'Avatar Studio',text:(p.text||'').slice(0,100),url:u});else{await navigator.clipboard.writeText(u);sh.title='¡Enlace copiado!'}}catch{}};
   cm.onclick=async()=>{cb.hidden=!cb.hidden;if(cb.hidden||cb.dataset.l)return;cb.dataset.l=1;cb.textContent='Cargando…';
-    try{const l=await api(`/posts/${p.id}/comments`);cb.textContent='';const lst=h('div');l.forEach(x=>{const d=h('div','cm');d.append(h('b',null,x.by),document.createTextNode(x.text));lst.appendChild(d)});cb.appendChild(lst);
+    try{const l=await api(`/posts/${p.id}/comments`);cb.textContent='';const lst=h('div');const add=x=>{const d=h('div','cm');d.append(h('b',null,x.by),document.createTextNode(x.text));lst.appendChild(d)};l.forEach(add);cb.appendChild(lst);
       const r=h('div','row');r.style.marginTop='8px';const i=h('input');i.type='text';i.placeholder='Escribe un comentario…';i.maxLength=300;const b=h('button','sec','Enviar');
-      b.onclick=async()=>{if(!need()||!i.value.trim())return;try{const x=await api(`/posts/${p.id}/comments`,{method:'POST',body:{text:i.value}});const d=h('div','cm');d.append(h('b',null,x.by),document.createTextNode(x.text));lst.appendChild(d);i.value='';cm.textContent='💬 '+(++p.comments)}catch(e){alert(e.message)}};
+      b.onclick=async()=>{if(!need()||!i.value.trim())return;try{add(await api(`/posts/${p.id}/comments`,{method:'POST',body:{text:i.value}}));i.value='';cm.querySelector('span').textContent=++p.comments}catch(e){alert(e.message)}};
       r.append(i,b);cb.appendChild(r)}catch(x){cb.textContent=x.message;delete cb.dataset.l}};
   ac.append(lk,cm,sh);
-  if(ME&&p.by===ME.username.toLowerCase()){const d=h('button','chip sans','🗑 Borrar');d.onclick=async()=>{if(!confirm('¿Borrar esta publicación?'))return;try{await api('/posts/'+p.id,{method:'DELETE'});c.remove()}catch(x){alert(x.message)}};ac.appendChild(d)}
-  c.append(ac,cb);return c}
+  if(ME&&p.by===ME.username){const d=h('button',null,'🗑');d.title='Borrar';d.onclick=async()=>{if(!confirm('¿Borrar esta publicación?'))return;try{await api('/posts/'+p.id,{method:'DELETE'});c.remove();const o=q('#pv');o&&o.remove()}catch(x){alert(x.message)}};ac.appendChild(d)}
+  c.appendChild(ac);
+  if(p.text){const cp=h('div','ig-cap');cp.append(h('b',null,nm),document.createTextNode(p.text));c.appendChild(cp)}
+  c.appendChild(cb);return c}
+function modalPost(p){const o=h('div');o.id='pv';const w=h('div');w.style.cssText='max-width:580px;width:100%;margin:auto';w.appendChild(card(p));o.appendChild(w);o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 
-function viewStory(s){
-  const v=h('div');v.id='sv';v.append(h('b',null,s.by),mediaEl({...s}));const m=v.querySelector('.pm');m.className='';if(s.type==='video'){m.autoplay=true;m.controls=false;m.onended=()=>v.remove()}
-  v.onclick=()=>v.remove();document.body.appendChild(v);if(s.type!=='video')setTimeout(()=>v.remove(),6000)}
+/* ---------- PERFIL ---------- */
+async function profile(el,name){
+  el.innerHTML='<p class="mut">Cargando…</p>';let u,all=[];
+  try{[u,all]=await Promise.all([api('/u/'+encodeURIComponent(name)),api('/stories').catch(()=>[])])}catch(x){el.textContent='';el.appendChild(h('p','mut',x.message));return null}
+  const mine=ME&&u.username===ME.username;el.textContent='';
+  const top=h('div','ig-ph'),info=h('div','ig-pi'),t=h('div','ig-pt1');t.append(h('h2',null,u.username),sbadges(u.social));
+  const stt=h('div','ig-stats');stt.innerHTML=`<span><b>${u.posts.length}</b> publicaciones</span><span><b id="nfw">${u.followers}</b> seguidores</span><span><b>${u.following}</b> seguidos</span>`;
+  const bio=h('div','ig-bio',u.bio||''),btn=h('div','ig-row');
+  const pa=avatar(u,'big');
+  if(mine){const ed=h('button','ig-b','Editar perfil'),lo=h('button','ig-b','Cerrar sesión'),box=h('div','ig-ed');box.hidden=true;
+    box.innerHTML=`<div class="row"><input type="text" id="bio" maxlength="160" placeholder="Cuéntales algo a quienes te busquen"><button class="sec" id="bsv">Guardar</button><button class="sec" id="bph">Cambiar foto</button></div>`;
+    ed.onclick=()=>box.hidden=!box.hidden;
+    lo.onclick=()=>{TK=ME=null;localStorage.removeItem('tk');openCuenta()};
+    btn.append(ed,lo);info.append(t,stt,bio,btn,box);
+    setTimeout(()=>{const bi=box.querySelector('#bio');bi.value=u.bio||'';
+      box.querySelector('#bsv').onclick=async e=>{try{ME=await api('/me',{method:'PUT',body:{bio:bi.value}});bio.textContent=ME.bio;e.target.textContent='¡Guardado!';setTimeout(()=>e.target.textContent='Guardar',1300)}catch(x){alert(x.message)}};
+      box.querySelector('#bph').onclick=()=>pick('image/*',false,async([f])=>{try{const m=await up(f);ME=await api('/me',{method:'PUT',body:{avatar:m.url}});openCuenta()}catch(x){alert(x.message)}})});
+  }else{const fb=h('button','ig-b',u.followed?'Siguiendo':'Seguir');
+    fb.onclick=async()=>{if(!need())return;try{const d=await api('/u/'+u.username+'/follow',{method:'POST'});fb.textContent=d.followed?'Siguiendo':'Seguir';q('#nfw').textContent=d.followers}catch(x){alert(x.message)}};
+    btn.append(fb);info.append(t,stt,bio,btn)}
+  top.append(pa,info);el.appendChild(top);
+  const hl=h('div','ig-hl'),mineSt=all.filter(s=>s.by===u.username);
+  if(mineSt.length){const b=h('button','sbub'),i=h('i');i.appendChild(avatar(u));b.append(i,h('div',null,'Historia'));b.onclick=()=>openStories(groupStories(all),groupStories(all).findIndex(g=>g.user.username===u.username));hl.appendChild(b)}
+  if(mine){const b=h('button','sbub new');b.innerHTML='<i><span>+</span></i><div>Nueva</div>';b.onclick=()=>newStory(()=>openCuenta());hl.appendChild(b)}
+  if(hl.children.length)el.appendChild(hl);
+  const gr=h('div','ig-grid');if(!u.posts.length)gr.appendChild(h('p','mut','Sin publicaciones todavía.'));
+  u.posts.forEach(p=>{const m=p.media&&p.media[0];if(!m)return;const e=m.type==='video'?h('video'):new Image();e.src=m.url;if(m.type==='video')e.preload='metadata';e.onclick=()=>modalPost(p);gr.appendChild(e)});
+  el.appendChild(gr);return u}
 
-async function loadStories(){
-  const box=q('#st');if(!box)return;
-  try{const l=await api('/stories');box.textContent='';
-    if(!l.length)box.appendChild(h('span','mut','Nadie ha subido historias en las últimas 24 horas.'));
-    l.forEach(s=>{const b=h('button','sbub'),i=h('i');if(s.type==='video')i.textContent='🎬';else{const im=new Image();im.src=s.url;im.alt='';i.appendChild(im)}b.append(i,h('div',null,s.by));b.onclick=()=>viewStory(s);box.appendChild(b)})}
-  catch(x){box.textContent='No se pudieron cargar las historias.'}}
+/* ---------- CUENTA ---------- */
+async function openCuenta(){
+  go('cuenta');try{history.replaceState(null,'','#cuenta')}catch{}const s=q('#p-cuenta');
+  if(!TK||!ME){
+    s.innerHTML=`<h1>Mi <em>cuenta</em></h1><p class="sub">Crea una cuenta o inicia sesión. Los usuarios van siempre en minúsculas y cada nombre es único.</p>
+    <div class="box"><div class="chips"><button class="chip sans on" data-m="login">Iniciar sesión</button><button class="chip sans" data-m="register">Crear cuenta</button></div>
+    <div class="row" style="margin-top:14px"><input type="text" id="au" placeholder="usuario" autocomplete="username" maxlength="20" autocapitalize="none"><input type="password" id="ap" placeholder="Contraseña (8+ caracteres)" autocomplete="current-password"></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="ago">Entrar</button></div><div class="err" id="aerr"></div></div>`;
+    let mode='login';const au=q('#au');au.oninput=()=>au.value=au.value.toLowerCase().replace(/[^a-z0-9._]/g,'');
+    s.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;s.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));q('#ago').textContent=mode==='login'?'Entrar':'Crear cuenta'});
+    const run=async()=>{const b=q('#ago'),e=q('#aerr');e.classList.remove('on');b.textContent='Conectando… (puede tardar 30 s)';
+      try{const d=await api('/'+mode,{method:'POST',body:{username:au.value,password:q('#ap').value}});TK=d.token;ME=d.user;localStorage.setItem('tk',TK);openCuenta()}
+      catch(x){e.textContent=x.message;e.classList.add('on');b.textContent=mode==='login'?'Entrar':'Crear cuenta'}};
+    q('#ago').onclick=run;q('#ap').onkeydown=e=>{if(e.key==='Enter')run()};return}
+  const u=await profile(s,ME.username);if(!u)return;
+  const own=new Set(ME.badges||[]),bx=h('div','box');bx.innerHTML='<h2>Insignias</h2><p class="hint"></p><div class="bgrid"></div>';s.appendChild(bx);
+  files('bagdes').then(f=>{const g=bx.querySelector('.bgrid'),n=f.length||42;
+    for(let k=0;k<n;k++){const id=f[k]?base(f[k]):'',leg='b'+String(k+1).padStart(2,'0'),on=own.has(id)||own.has(leg),d=h('div','bdg'+(on?' on':''));
+      if(f[k])d.appendChild(bimg('bagdes',f[k]));else d.textContent=k+1;g.appendChild(d)}
+    bx.querySelector('.hint').textContent=`${[...g.children].filter(x=>x.classList.contains('on')).length} de ${n} desbloqueadas`});
+  if(ME.isAdmin)adminBox(s)}
+function adminBox(s){
+  const b=h('div','box');b.innerHTML=`<h2>Panel de administrador</h2><p class="hint">Da o quita insignias de <b>socialbagdes</b> a cualquier usuario.</p>
+  <div class="row"><input type="text" id="adu" placeholder="usuario" autocapitalize="none"><button class="sec" id="adl">Cargar</button></div><div class="bgrid" id="adg" style="margin-top:14px"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="ads" hidden>Guardar insignias</button></div><div class="err" id="ader"></div>`;s.appendChild(b);
+  const sel=new Set();let target='';
+  q('#adl').onclick=async()=>{const e=q('#ader');e.classList.remove('on');try{const u=await api('/u/'+encodeURIComponent(q('#adu').value.trim().toLowerCase()));target=u.username;sel.clear();(u.social||[]).forEach(x=>sel.add(x));
+    const f=await files('socialbagdes'),g=q('#adg');g.textContent='';if(!f.length)g.appendChild(h('p','mut','No encontré imágenes en socialbagdes/.'));
+    f.forEach(n=>{const id=base(n),d=h('button','bdg'+(sel.has(id)?' on':''));d.appendChild(bimg('socialbagdes',n));d.onclick=()=>{sel.has(id)?sel.delete(id):sel.add(id);d.classList.toggle('on')};g.appendChild(d)});q('#ads').hidden=false}
+    catch(x){e.textContent=x.message;e.classList.add('on')}};
+  q('#ads').onclick=async e=>{try{await api('/admin/social',{method:'POST',body:{username:target,badges:[...sel]}});e.target.textContent='¡Guardado!';setTimeout(()=>e.target.textContent='Guardar insignias',1300)}catch(x){alert(x.message)}}}
 
-async function loadFeed(){
-  const box=q('#feed');box.textContent='';box.appendChild(h('p','mut','Cargando… (la primera vez puede tardar 30 s)'));
+/* ---------- SOCIAL ---------- */
+async function loadStories(){const box=q('#st');if(!box)return;box.textContent='';
+  if(ME){const b=h('button','sbub new');b.innerHTML='<i><span>+</span></i><div>Nueva</div>';b.onclick=()=>newStory(loadStories);box.appendChild(b)}
+  try{const gs=groupStories(await api('/stories'));gs.forEach((G,k)=>{const b=h('button','sbub'),i=h('i');i.appendChild(avatar(G.user));b.append(i,h('div',null,G.user.username));b.onclick=()=>openStories(gs,k);box.appendChild(b)})}
+  catch{box.appendChild(h('span','mut','No se pudieron cargar las historias.'))}}
+async function loadFeed(){const box=q('#feed');box.textContent='';box.appendChild(h('p','mut','Cargando… (la primera vez puede tardar 30 s)'));
   try{const l=await api('/feed');box.textContent='';if(!l.length)box.appendChild(h('p','mut','Todavía no hay publicaciones. ¡Haz la primera!'));l.forEach(p=>box.appendChild(card(p)))}
-  catch(x){box.textContent='';box.appendChild(h('p','mut','No se pudo conectar con el servidor.'))}}
-
+  catch{box.textContent='';box.appendChild(h('p','mut','No se pudo conectar con el servidor.'))}}
 function loadSocial(){
-  const s=q('#p-social');
-  s.innerHTML=`<h1>Comunidad <em>social</em></h1><p class="sub">Publica fotos, videos, gifs y mensajes. Las historias duran 24 horas.</p>
-  <div class="box"><h2>Historias</h2><div class="stories" id="st"></div></div>
-  <div class="box" id="comp"></div><div id="feed"></div>`;
+  go('social');const s=q('#p-social');
+  s.innerHTML=`<h1>Comunidad <em>social</em></h1><div class="ig-hl" id="st" style="margin-top:20px"></div><div id="comp"></div><div id="feed"></div>`;
   const c=q('#comp');
-  if(!TK||!ME){c.innerHTML='<p class="mut">Inicia sesión para publicar, dar like y comentar.</p>';const b=h('button','pri','Ir a mi cuenta');b.style.marginTop='12px';b.onclick=()=>{go('cuenta');renderCuenta()};c.appendChild(b)}
-  else{c.innerHTML=`<textarea id="pt" maxlength="1000" placeholder="¿Qué quieres compartir?"></textarea><div class="row" style="margin-top:10px"><input type="file" id="pf" accept="image/*,video/*" style="padding:10px"></div>
-    <div class="row" style="margin-top:12px"><button class="pri" id="pp">Publicar</button><button class="sec" id="ps">Subir como historia</button></div><div class="err" id="perr"></div>`;
-    const go2=async(story)=>{const e=q('#perr'),f=q('#pf').files[0],tx=q('#pt').value.trim();e.classList.remove('on');
-      const bt=story?q('#ps'):q('#pp'),o=bt.textContent;bt.textContent='Subiendo…';
-      try{if(story&&!f)throw new Error('Elige una foto o video para la historia');const m=f?await up(f):null;
-        if(story)await api('/stories',{method:'POST',body:m});else await api('/posts',{method:'POST',body:{text:tx,media:m?[m]:[]}});
-        q('#pt').value='';q('#pf').value='';story?loadStories():loadFeed()}
-      catch(x){e.textContent=x.message;e.classList.add('on')}bt.textContent=o};
-    q('#pp').onclick=()=>go2(false);q('#ps').onclick=()=>go2(true)}
+  if(!TK||!ME){const b=h('button','ig-b','Inicia sesión para publicar, dar like y comentar');b.style.cssText='width:100%;margin-top:6px';b.onclick=openCuenta;c.appendChild(b)}
+  else{c.innerHTML=`<textarea id="pt" maxlength="1000" placeholder="¿Qué quieres compartir?"></textarea><div class="row" style="margin-top:10px"><button class="sec" id="pfb">📷 Fotos / videos</button><span class="mut" id="pfn" style="align-self:center"></span><button class="pri" id="pp" style="margin-left:auto">Publicar</button></div><div class="err" id="perr"></div>`;
+    let fl=[];q('#pfb').onclick=()=>pick('image/*,video/*',true,f=>{fl=f;q('#pfn').textContent=f.length+' archivo(s)'});
+    q('#pp').onclick=async()=>{const e=q('#perr'),bt=q('#pp'),tx=q('#pt').value.trim();e.classList.remove('on');bt.textContent='Subiendo…';
+      try{if(!tx&&!fl.length)throw new Error('Escribe algo o elige un archivo');const media=[];for(const f of fl)media.push(await up(f));
+        await api('/posts',{method:'POST',body:{text:tx,media}});q('#pt').value='';fl=[];q('#pfn').textContent='';loadFeed()}
+      catch(x){e.textContent=x.message;e.classList.add('on')}bt.textContent='Publicar'}}
   loadStories();loadFeed()}
 
 /* inicio */
-if(TK)api('/me').then(u=>{ME=u}).catch(()=>{TK=null;localStorage.removeItem('tk')});
-const H=location.hash;if(H==='#cuenta'){go('cuenta');renderCuenta()}else if(H==='#social'){go('social');loadSocial()}
+(async()=>{
+  if(TK){try{ME=await api('/me')}catch(x){if(x.status===401){TK=null;localStorage.removeItem('tk')}}}
+  const H=location.hash;if(H==='#cuenta')openCuenta();else if(H==='#social')loadSocial()})();
 })();
-
 </script>
 </body>
 </html>
