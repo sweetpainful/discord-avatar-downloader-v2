@@ -606,7 +606,7 @@ $('#idl').onclick=()=>{if(!IM)return;const s=+$('#isz').value,f=$('#ifm').value,
 /* ---------- música de fondo (aleatoria, volumen bajo) ---------- */
 const OWN=/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'sweetpainful';
 const SEG=location.pathname.split('/')[1];
-const REPO={o:OWN,r:/\.github\.io$/.test(location.hostname)?(SEG&&!SEG.includes('.')?SEG:OWN+'.github.io'):'discord-avatar-downloader',dir:'musica'};
+const REPO={o:OWN,r:/\.github\.io$/.test(location.hostname)?(SEG&&!SEG.includes('.')?SEG:OWN+'.github.io'):'discord-avatar-downloader',dir:'musicaa'};
 const AUDIO=/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba)$/i;
 const aud=new Audio();aud.volume=.15;let TR=[],ti=0,errs=0,muted=LS.get('mute',false);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
